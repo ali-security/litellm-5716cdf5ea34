@@ -3421,6 +3421,7 @@ def test_select_global_otel_v2_logger_builds_one_when_none_registered():
 def test_select_global_otel_v2_logger_follows_the_yaml_baggage_keys_when_it_builds_one(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    import litellm
     from litellm.integrations.otel.logger import select_global_otel_v2_logger
 
     monkeypatch.delenv("LITELLM_OTEL_BAGGAGE_TEAM_METADATA_KEYS", raising=False)
