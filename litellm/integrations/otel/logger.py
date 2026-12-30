@@ -103,6 +103,7 @@ from litellm.integrations.otel.plumbing.providers import (
     resolve_meter_provider,
 )
 from litellm.integrations.otel.plumbing.routing import TenantTracerCache
+from litellm.integrations.otel.presets.utils import config_with_yaml_baggage_keys
 from litellm.litellm_core_utils.core_helpers import get_metadata_variable_name_from_kwargs
 from litellm.litellm_core_utils.dot_notation_indexing import get_nested_value
 from litellm.proxy.request_auth_context import REQUEST_AUTH
@@ -1110,14 +1111,17 @@ def select_global_otel_v2_logger(
 
     Fall back to ``in_memory_loggers`` for the SDK path, where no proxy global is
     set (selecting from there, not ``service_callback``, which a preset logger does
-    not always reach), and build a generic logger from ``OTEL_*`` only when none was
-    configured at all. Each fallback still avoids the second generic logger that
-    orphaned the gen-ai spans onto a different backend than the server span.
+    not always reach), and build a generic logger from ``OTEL_*`` and the YAML
+    baggage key lists only when none was configured at all. Each fallback still
+    avoids the second generic logger that orphaned the gen-ai spans onto a different
+    backend than the server span.
     """
     if registered is not None:
         return registered
     existing: Final = next((cb for cb in in_memory_loggers if isinstance(cb, OpenTelemetryV2)), None)
-    return existing if existing is not None else OpenTelemetryV2()
+    if existing is not None:
+        return existing
+    return OpenTelemetryV2(config_with_yaml_baggage_keys((litellm.callback_settings or {}).get("otel")))
 
 
 def publish_global_otel_v2_provider(

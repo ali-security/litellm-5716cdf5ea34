@@ -3418,6 +3418,23 @@ def test_select_global_otel_v2_logger_builds_one_when_none_registered():
     assert isinstance(chosen, OpenTelemetryV2)
 
 
+def test_select_global_otel_v2_logger_follows_the_yaml_baggage_keys_when_it_builds_one(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from litellm.integrations.otel.logger import select_global_otel_v2_logger
+
+    monkeypatch.delenv("LITELLM_OTEL_BAGGAGE_TEAM_METADATA_KEYS", raising=False)
+    monkeypatch.setattr(
+        litellm, "callback_settings", {"otel": {"baggage_team_metadata_keys": ["cost_center"], "service_name": "x"}}
+    )
+
+    config: Final = select_global_otel_v2_logger([]).config
+    assert config.model_dump() == {
+        **OpenTelemetryV2Config().model_dump(),
+        "baggage_team_metadata_keys": ["cost_center"],
+    }
+
+
 def test_publish_global_otel_v2_provider_sets_selected_logger_provider(monkeypatch):
     """The startup publish must set the OTel global provider to the *selected*
     logger's provider (the preset logger that owns every exporter), so the FastAPI
